@@ -1,6 +1,9 @@
 package main
 
 import (
+	"archive/zip"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -106,5 +109,56 @@ func TestSlidesRender(t *testing.T) {
 				}
 			}
 		}
+	}
+}
+
+func writeZip(t *testing.T, files map[string][]byte) string {
+	t.Helper()
+	p := filepath.Join(t.TempDir(), "export.zip")
+	f, err := os.Create(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	zw := zip.NewWriter(f)
+	for name, data := range files {
+		w, err := zw.Create(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		w.Write(data)
+	}
+	if err := zw.Close(); err != nil {
+		t.Fatal(err)
+	}
+	f.Close()
+	return p
+}
+
+func TestLoadZip(t *testing.T) {
+	raw, err := os.ReadFile(samplePath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := len(loadSample(t).Activity.Watch.List)
+
+	// The JSON may sit at the root or in a folder, and may have another name.
+	for name, files := range map[string]map[string][]byte{
+		"root":   {"user_data_tiktok.json": raw, "readme.json": []byte("{}")},
+		"nested": {"TikTok_Data/notes.txt": []byte("hi"), "TikTok_Data/user_data_tiktok.json": raw},
+		"other":  {"export.json": raw},
+	} {
+		t.Run(name, func(t *testing.T) {
+			e, err := loadExport(writeZip(t, files))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got := len(e.Activity.Watch.List); got != want {
+				t.Errorf("watch entries = %d, want %d", got, want)
+			}
+		})
+	}
+
+	if _, err := loadExport(writeZip(t, map[string][]byte{"data.txt": []byte("x")})); err == nil {
+		t.Error("expected an error for a zip without JSON")
 	}
 }

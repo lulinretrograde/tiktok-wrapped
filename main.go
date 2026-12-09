@@ -546,7 +546,7 @@ func main() {
 	only := flag.Int("slide", 0, "with -print, print only this slide (1-based)")
 	showVersion := flag.Bool("version", false, "print the version and exit")
 	flag.Usage = func() {
-		fmt.Fprintf(os.Stderr, "usage: %s [flags] [user_data_tiktok.json]\n\nflags:\n", filepath.Base(os.Args[0]))
+		fmt.Fprintf(os.Stderr, "usage: %s [flags] [user_data_tiktok.json | export.zip]\n\nflags:\n", filepath.Base(os.Args[0]))
 		flag.PrintDefaults()
 	}
 	flag.Parse()
@@ -557,6 +557,12 @@ func main() {
 	path := flag.Arg(0)
 	if path == "" {
 		path = "user_data_tiktok.json"
+		for _, p := range []string{"user_data_tiktok.json", "user_data_tiktok.zip"} {
+			if _, err := os.Stat(p); err == nil {
+				path = p
+				break
+			}
+		}
 	}
 	if *tz != "" {
 		l, err := time.LoadLocation(*tz)

@@ -12,6 +12,7 @@ All notable changes to this project are documented here. The format follows
 - Likes, favourites, reposts, shares and share methods.
 - Comments with top words, emoji and longest comment; searches; DM top chats and words.
 - Followers, LIVEs, gifts, ads, TikTok Shop orders and logins.
+- Reads the `.zip` from TikTok's download directly as well as the extracted JSON.
 - `-year`, `-tz`, `-print`, `-slide` and `-version` flags.
 - Synthetic sample export for tests, demos and screenshots.
 

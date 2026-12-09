@@ -1,8 +1,14 @@
 package main
 
 import (
+	"archive/zip"
+	"bytes"
 	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
 	"os"
+	"path"
 	"sort"
 	"strconv"
 	"strings"
@@ -301,17 +307,68 @@ func tokenize(s string, words, emojis map[string]int) {
 	}
 }
 
-func loadExport(path string) (*export, error) {
-	f, err := os.Open(path)
+// loadExport reads a TikTok export, either the plain JSON file or the .zip
+// TikTok offers for download (detected by content, not by extension).
+func loadExport(p string) (*export, error) {
+	f, err := os.Open(p)
 	if err != nil {
 		return nil, err
 	}
 	defer f.Close()
-	var e export
-	if err := json.NewDecoder(f).Decode(&e); err != nil {
+
+	magic := make([]byte, 4)
+	n, _ := io.ReadFull(f, magic)
+	if _, err := f.Seek(0, io.SeekStart); err != nil {
 		return nil, err
 	}
+	if n == 4 && bytes.Equal(magic, []byte("PK\x03\x04")) {
+		st, err := f.Stat()
+		if err != nil {
+			return nil, err
+		}
+		return decodeZip(f, st.Size())
+	}
+	return decode(f)
+}
+
+func decode(r io.Reader) (*export, error) {
+	var e export
+	if err := json.NewDecoder(r).Decode(&e); err != nil {
+		return nil, fmt.Errorf("not a TikTok JSON export: %w", err)
+	}
 	return &e, nil
+}
+
+// decodeZip finds the export JSON inside a zip archive. It prefers a file
+// named user_data_tiktok.json and otherwise takes the largest .json file.
+func decodeZip(r io.ReaderAt, size int64) (*export, error) {
+	zr, err := zip.NewReader(r, size)
+	if err != nil {
+		return nil, fmt.Errorf("reading zip: %w", err)
+	}
+	var pick *zip.File
+	for _, zf := range zr.File {
+		name := path.Base(zf.Name)
+		if zf.FileInfo().IsDir() || strings.HasPrefix(name, ".") || !strings.EqualFold(path.Ext(name), ".json") {
+			continue
+		}
+		if strings.HasPrefix(strings.ToLower(name), "user_data_tiktok") {
+			pick = zf
+			break
+		}
+		if pick == nil || zf.UncompressedSize64 > pick.UncompressedSize64 {
+			pick = zf
+		}
+	}
+	if pick == nil {
+		return nil, errors.New("zip contains no .json file; request the export in JSON format")
+	}
+	rc, err := pick.Open()
+	if err != nil {
+		return nil, err
+	}
+	defer rc.Close()
+	return decode(rc)
 }
 
 // latestYear picks the most recent year that has watch history.

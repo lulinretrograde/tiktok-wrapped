@@ -26,7 +26,8 @@ A "Wrapped"-style slideshow built from TikTok's own data export. It runs entirel
 - **Your people**: DM bestie, top chats, what you type most, and followers.
 - **Beyond the feed**: LIVEs, gifts, ads you tapped, TikTok Shop orders and devices.
 - **A personality card at the end** to screenshot and share.
-- **Private by design**: no network access. It only reads the JSON file you point it at.
+- **Reads the download directly**: point it at TikTok's `.zip` or the extracted `.json`.
+- **Private by design**: no network access. It only reads the file you point it at.
 
 ## Screenshots
 
@@ -71,13 +72,16 @@ make build
 
 1. In the TikTok app, open **Profile → ☰ → Settings and privacy → Account → Download your data**.
 2. Choose **JSON** as the file format and **All data**, then request the file.
-3. When it's ready (this can take a few days), download it. You get `user_data_tiktok.json`.
+3. When it's ready (this can take a few days), download it. You get a `.zip` containing `user_data_tiktok.json`. You don't need to unzip it.
 
 ## Usage
 
 ```sh
-tiktok-wrapped ~/Downloads/user_data_tiktok.json
+tiktok-wrapped ~/Downloads/TikTok_Data.zip            # the zip straight from TikTok
+tiktok-wrapped ~/Downloads/user_data_tiktok.json      # or the extracted JSON
 ```
+
+With no argument, it looks for `user_data_tiktok.json` or `user_data_tiktok.zip` in the current folder.
 
 Want to try it first? Run it on the demo data: `make run`
 

@@ -5,6 +5,7 @@
 
 # never commit a real TikTok export: it contains your messages and contacts
 user_data_tiktok*.json
+*.zip
 /*.json
 !/testdata/*.json
 
